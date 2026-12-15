@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Usuario {
+  id              Int       @id @default(autoincrement())
+  nombreCompleto  String
+  email           String    @unique
+  passwordHash    String
+  rol             String    // "SUPERVISOR" | "OPERADOR"
+  cuadrillaNombre String?   // Ej. "Cuadrilla Norte"
+  creadoEn        DateTime  @default(now())
+
+  reportesAsignados Reporte[]            @relation("OperadorReportes")
+  cierres           BitacoraResolucion[]
+}
+
+model Categoria {
+  id       Int       @id @default(autoincrement())
+  nombre   String    @unique
+  icono    String
+  reportes Reporte[]
+}
+
+model Reporte {
+  id                Int       @id @default(autoincrement())
+  folio             String    @unique // Ej. "#INC-1052"
+  categoriaId       Int
+  ubicacion         String
+  descripcion       String
+  nombreCiudadano   String?
+  telefonoContacto  String?
+  prioridad         String    @default("MEDIA")     // "ALTA" | "MEDIA" | "BAJA"
+  estatus           String    @default("Pendiente") // "Pendiente" | "Asignado" | "En proceso" | "Atendido"
+  fotoIncidenciaUrl String?
+  infoSupervisor    String?
+  fechaCreacion     DateTime  @default(now())
+  fechaAsignacion   DateTime?
+
+  operadorId Int?
+  operador   Usuario?            @relation("OperadorReportes", fields: [operadorId], references: [id])
+  categoria  Categoria           @relation(fields: [categoriaId], references: [id])
+  avances    AvanceCuadrilla[]
+  bitacora   BitacoraResolucion?
+}
+
+model AvanceCuadrilla {
+  id        Int      @id @default(autoincrement())
+  reporteId Int
+  mensaje   String
+  fechaHora DateTime @default(now())
+
+  reporte Reporte @relation(fields: [reporteId], references: [id], onDelete: Cascade)
+}
+
+model BitacoraResolucion {
+  id               Int      @id @default(autoincrement())
+  reporteId        Int      @unique
+  operadorId       Int
+  notasTecnicas    String
+  fotoEvidenciaUrl String
+  fechaCierre      DateTime @default(now())
+
+  reporte  Reporte @relation(fields: [reporteId], references: [id], onDelete: Cascade)
+  operador Usuario @relation(fields: [operadorId], references: [id])
+}
